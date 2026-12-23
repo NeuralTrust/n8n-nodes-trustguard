@@ -8,6 +8,9 @@ import type {
 	TransformReason,
 } from './types';
 
+// Names n8n as the sender, so its requests can be told apart in TrustGuard.
+const SOURCE_APPLICATION = 'n8n';
+
 const TEXT_PART_KEYS = new Set(['type', 'text']);
 
 function reject(reason: TransformReason): never {
@@ -118,6 +121,7 @@ export function buildEvaluateBody(options: {
 }): EvaluateBody {
 	const attributes: JsonObject = {
 		content_type: 'application/json',
+		source: { application: SOURCE_APPLICATION },
 		model: {
 			name: options.modelName ?? '',
 			...(options.modelProvider ? { provider: options.modelProvider } : {}),
