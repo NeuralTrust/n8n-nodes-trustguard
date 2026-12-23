@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Every evaluation names n8n as its source (`attributes.source.application`), so
+  TrustGuard and its Activity can tell the node's requests from any other caller's
+
 ## [0.3.0] - 2026-09-08
 
 ### Changed

@@ -26,6 +26,7 @@ describe('buildEvaluateBody', () => {
 			protocol: 'llm',
 			attributes: {
 				content_type: 'application/json',
+				source: { application: 'n8n' },
 				model: { name: 'gpt-4o-mini' },
 			},
 			collector_key: 'tgcol_test',
@@ -43,6 +44,7 @@ describe('buildEvaluateBody', () => {
 		expect(body).not.toHaveProperty('session_id');
 		expect(body.attributes).toEqual({
 			content_type: 'application/json',
+			source: { application: 'n8n' },
 			model: { name: '' },
 		});
 	});
