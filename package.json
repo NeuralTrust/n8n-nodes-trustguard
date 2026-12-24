@@ -1,6 +1,6 @@
 {
 	"name": "@neuraltrust/n8n-nodes-trustguard",
-	"version": "0.3.0",
+	"version": "0.4.0",
 	"description": "n8n community node for NeuralTrust TrustGuard. Evaluates LLM input and output against a policy collector.",
 	"license": "MIT",
 	"homepage": "https://github.com/NeuralTrust/n8n-nodes-trustguard",
