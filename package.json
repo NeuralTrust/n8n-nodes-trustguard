@@ -45,9 +45,9 @@
 		"@n8n/node-cli": "*",
 		"eslint": "9.32.0",
 		"prettier": "3.6.2",
-		"release-it": "^21.0.2",
+		"release-it": "^21.3.0",
 		"typescript": "5.9.2",
-		"vitest": "^3.2.4"
+		"vitest": "^5.1.2"
 	},
 	"peerDependencies": {
 		"n8n-workflow": "*"
