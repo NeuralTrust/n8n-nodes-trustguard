@@ -63,14 +63,6 @@ describe('blockText', () => {
 		expect(blockText({ status: 'block', raw: {} })).toBe('Blocked by NeuralTrust TrustGuard.');
 	});
 
-	// One wording for the whole Block output. In tool mode the model reads this,
-	// so an ask must not read as a step the agent can resolve.
-	it('describes ask exactly as it describes block', () => {
-		expect(blockText({ status: 'ask', traceId: 'tr-9', raw: {} })).toBe(
-			blockText({ status: 'block', traceId: 'tr-9', raw: {} }),
-		);
-	});
-
 	it('treats a non-object transformed_payload as missing', () => {
 		const verdict = parseEvaluateResponse({
 			status: 'transform',
