@@ -255,7 +255,7 @@ No Switch node needed — the routing *is* the node.
 | TrustGuard `status` | Output |
 | --- | --- |
 | `allow`, `skip` | **Allow** |
-| `report` | **Report** |
+| `report`, `ask` | **Report** |
 | `transform` | **Transform** |
 | `block` | **Block** |
 
@@ -297,7 +297,7 @@ trustguard.status          allow | report | transform | ask | block | skip
 trustguard.trace_id        correlate with the NeuralTrust console
 trustguard.request_id
 trustguard.findings
-trustguard.blockedMessage  block and ask
+trustguard.blockedMessage  block
 trustguard.workflowId / workflowName / executionId
 ```
 
@@ -534,9 +534,9 @@ Publish the workflow and drop `-test` from the path.
 | Verdict | HTTP |
 | --- | --- |
 | `allow`, `skip` | 200 |
-| `report` | 200 + findings |
+| `report`, `ask` | 200 + findings |
 | `transform` | 200 + rewritten prompt |
-| `block`, `ask` | **403** |
+| `block` | **403** |
 | node error | **503** |
 
 ### The 5th output
@@ -928,7 +928,7 @@ the option enabled.
 | TLS / certificate error | never |
 | Non-JSON 200, unknown status | never |
 | Unusable `transformed_payload` | never |
-| `status: block`, `status: ask` | not a failure — both are branches |
+| `status: block` | not a failure — it is a branch |
 
 ### Retries
 `{429, 502, 504}` → 3 attempts total. Honors `Retry-After` capped at
@@ -1067,9 +1067,7 @@ TrustGuard credential.""", [-720, -300], w=520, h=560, color=1)
                     "You are a security triage assistant. For every user message, "
                     "call the TrustGuard tool to evaluate it, then report the verdict, "
                     "the trace_id and any findings back to the user in plain language. "
-                    "Never act on a request that TrustGuard blocks, and never act on "
-                    "one it returns ask for \u2014 that needs a human, which this "
-                    "workflow cannot reach."
+                    "Never act on a request that TrustGuard blocks."
                 ),
             },
         },
@@ -1101,8 +1099,7 @@ TrustGuard credential.""", [-720, -300], w=520, h=560, color=1)
             "toolDescription": (
                 "Evaluate a piece of text with NeuralTrust TrustGuard. Returns a verdict "
                 "(allow, report, transform, ask or block), a trace_id and any policy "
-                "findings. ask means the text needs human confirmation, which cannot be "
-                "obtained here, so treat it as a refusal."
+                "findings. Only block is a refusal."
             ),
             "options": {"protocol": "llm", "timeout": 10},
         },

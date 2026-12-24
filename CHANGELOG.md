@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `ask` no longer routes to **Block**. A node has no one to ask, so the item goes on
+  through **Report**, or through **Transform** when another policy masked the same
+  content. `trustguard.status` stays `ask`, so a workflow that asks someone itself
+  must branch on it there instead of on Block. Set the policy to block to stop the item
+- The three HTTP Request templates match only `block` on the Switch deny branch, and
+  apply the rewritten text of an `ask` that carries one
+
 ### Added
 
 - Every evaluation names n8n as its source (`attributes.source.application`), so
