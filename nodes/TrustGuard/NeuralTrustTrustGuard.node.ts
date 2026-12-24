@@ -36,20 +36,22 @@ type NodeOptions = {
 	failOpenOnUnreachable?: boolean;
 };
 
-// Only the statuses that are known to be safe to forward reach Allow;
-// everything else lands on Block. `ask` asks for human confirmation and a node
-// has no confirmation surface mid-execution, so Block is the most restrictive
-// output the node can express - which is also where TrustGuard's own reduction
-// order puts it (block > ask > transform > report > allow). Listing the passing
+// Only the statuses that are known to be safe to forward reach a passing
+// output; everything else lands on Block. `ask` asks for human confirmation and
+// a node has no one to ask mid-execution, so the item goes on: to Report, or to
+// Transform when another policy masked the same content. Listing the passing
 // statuses rather than the denying ones matters: a status added to
 // KNOWN_STATUSES without a branch here fails closed instead of silently
 // forwarding.
-function outputIndex(status: TrustGuardVerdict['status']): number {
+function outputIndex({ status, transformedPayload }: TrustGuardVerdict): number {
 	if (status === 'allow' || status === 'skip') {
 		return OUTPUT_ALLOW;
 	}
 	if (status === 'report') {
 		return OUTPUT_REPORT;
+	}
+	if (status === 'ask') {
+		return transformedPayload ? OUTPUT_TRANSFORM : OUTPUT_REPORT;
 	}
 	if (status === 'transform') {
 		return OUTPUT_TRANSFORM;
@@ -59,8 +61,8 @@ function outputIndex(status: TrustGuardVerdict['status']): number {
 
 // Derived from the routing above so the gate message and the branch can never
 // disagree.
-function routesToBlock(status: TrustGuardVerdict['status']): boolean {
-	return outputIndex(status) === OUTPUT_BLOCK;
+function routesToBlock(verdict: TrustGuardVerdict): boolean {
+	return outputIndex(verdict) === OUTPUT_BLOCK;
 }
 
 function attachMetadata(
@@ -155,11 +157,12 @@ async function evaluateItem(
 
 	let outgoingMessages = messages;
 	let guardrailsInput = lastMessageText(messages);
+	const index = outputIndex(verdict);
 
-	if (verdict.status === 'transform') {
+	if (index === OUTPUT_TRANSFORM) {
 		outgoingMessages = applyTransform(messages, verdict.transformedPayload);
 		guardrailsInput = lastMessageText(outgoingMessages);
-	} else if (routesToBlock(verdict.status)) {
+	} else if (routesToBlock(verdict)) {
 		guardrailsInput = blockText(verdict);
 	}
 
@@ -168,13 +171,13 @@ async function evaluateItem(
 		trace_id: verdict.traceId,
 		request_id: verdict.requestId,
 		findings: verdict.findings as IDataObject | IDataObject[] | undefined,
-		blockedMessage: routesToBlock(verdict.status) ? blockText(verdict) : undefined,
+		blockedMessage: routesToBlock(verdict) ? blockText(verdict) : undefined,
 	});
 
 	json.guardrailsInput = guardrailsInput;
 	if (inputMode === 'messages') {
 		json.messages = outgoingMessages as unknown as IDataObject[];
-	} else if (verdict.status === 'transform') {
+	} else if (index === OUTPUT_TRANSFORM) {
 		if (direction === 'input' && 'chatInput' in json) {
 			json.chatInput = guardrailsInput;
 		}
@@ -184,7 +187,7 @@ async function evaluateItem(
 	}
 
 	return {
-		index: outputIndex(verdict.status),
+		index,
 		data: {
 			json,
 			pairedItem: { item: itemIndex },

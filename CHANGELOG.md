@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-24
+
+### Changed
+
+- `ask` no longer routes to **Block**. A node has no one to ask, so the item goes on
+  through **Report**, or through **Transform** when another policy masked the same
+  content. `trustguard.status` stays `ask`, so a workflow that asks someone itself
+  must branch on it there instead of on Block. Set the policy to block to stop the item
+- The three HTTP Request templates match only `block` on the Switch deny branch, and
+  apply the rewritten text of an `ask` that carries one
+
 ### Added
 
 - Every evaluation names n8n as its source (`attributes.source.application`), so
@@ -99,7 +110,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - HTTP Request templates for chat input, webhook 403 and output scan
 - Demo workflow pack under `examples/`
 
-[Unreleased]: https://github.com/NeuralTrust/n8n-nodes-trustguard/compare/0.3.0...HEAD
+[Unreleased]: https://github.com/NeuralTrust/n8n-nodes-trustguard/compare/0.4.0...HEAD
+[0.4.0]: https://github.com/NeuralTrust/n8n-nodes-trustguard/releases/tag/0.4.0
 [0.3.0]: https://github.com/NeuralTrust/n8n-nodes-trustguard/releases/tag/0.3.0
 [0.2.1]: https://github.com/NeuralTrust/n8n-nodes-trustguard/releases/tag/0.2.1
 [0.2.0]: https://github.com/NeuralTrust/n8n-nodes-trustguard/releases/tag/0.2.0

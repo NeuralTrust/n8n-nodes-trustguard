@@ -57,9 +57,9 @@ describe('verdict routing', () => {
 		['allow', 0],
 		['skip', 0],
 		['report', 1],
+		['ask', 1],
+		['ASK', 1],
 		['block', 3],
-		['ask', 3],
-		['ASK', 3],
 	])('routes %s to output %i', async (status, index) => {
 		const out = await run(context({ respond: ok({ status, trace_id: 't-1' }) }));
 		expect(out[index]).toHaveLength(1);
@@ -89,28 +89,38 @@ describe('verdict routing', () => {
 	// `ask` used to be absent from KNOWN_STATUSES, so it raised an unknown verdict
 	// and every item failed. One Ask gate on the bound policy took the workflow
 	// down with a message that never named the cause.
-	it('denies ask on Block, keeping the status and the original prompt', async () => {
+	it('lets ask go on through Report, keeping the status and the original prompt', async () => {
 		const out = await run(context({ respond: ok({ status: 'ask', trace_id: 't-3' }) }));
 
-		expect(out[3]).toHaveLength(1);
+		expect(out[1]).toHaveLength(1);
 		expect(out.flat()).toHaveLength(1);
 
-		const item = out[3][0];
+		const item = out[1][0];
 		expect(item.error).toBeUndefined();
-		expect(item.json.trustguard).toMatchObject({
-			status: 'ask',
-			trace_id: 't-3',
-			blockedMessage: 'Blocked by NeuralTrust TrustGuard. trace_id=t-3',
-		});
-		// Deliberately the same string a block gets: in tool mode the model reads
-		// this, and "awaiting confirmation" would invite it to resolve a denial.
-		expect(item.json.guardrailsInput).toBe('Blocked by NeuralTrust TrustGuard. trace_id=t-3');
-		// Nothing is redacted, so an approval step can forward the real content.
+		expect(item.json.trustguard).toMatchObject({ status: 'ask', trace_id: 't-3' });
+		expect(item.json.trustguard).not.toHaveProperty('blockedMessage', expect.anything());
+		expect(item.json.guardrailsInput).toBe('hello');
 		expect(item.json.chatInput).toBe('hello');
 		expect(item.json.keep).toBe('me');
 	});
 
-	it('denies ask in messages mode without rewriting the array', async () => {
+	it('applies the mask another policy put on an ask', async () => {
+		const out = await run(
+			context({
+				respond: ok({
+					status: 'ask',
+					trace_id: 't-6',
+					transformed_payload: { messages: [{ role: 'user', content: 'redacted' }] },
+				}),
+			}),
+		);
+		expect(out[2]).toHaveLength(1);
+		expect(out.flat()).toHaveLength(1);
+		expect(out[2][0].json.chatInput).toBe('redacted');
+		expect(out[2][0].json.trustguard).toMatchObject({ status: 'ask' });
+	});
+
+	it('lets ask go on in messages mode without rewriting the array', async () => {
 		const messages = [{ role: 'user', content: 'hello' }];
 		const out = await run(
 			context({
@@ -119,11 +129,9 @@ describe('verdict routing', () => {
 			}),
 		);
 
-		expect(out[3]).toHaveLength(1);
-		expect(out[3][0].json.messages).toEqual(messages);
-		expect(out[3][0].json.guardrailsInput).toBe(
-			'Blocked by NeuralTrust TrustGuard. trace_id=t-4',
-		);
+		expect(out[1]).toHaveLength(1);
+		expect(out[1][0].json.messages).toEqual(messages);
+		expect(out[1][0].json.guardrailsInput).toBe('hello');
 	});
 
 	it('returns ask to the agent on output 0 in tool mode', async () => {
