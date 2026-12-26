@@ -33,6 +33,8 @@ If the Text expression resolves to empty or undefined — for example the defaul
 
 Input modes: **Text** (one chat message) or **Messages** (an OpenAI-style array, accepted either as a literal JSON array or as an expression).
 
+Options: **Session ID** (default `{{ $json.sessionId }}`), **Consumer ID**, **Model Name**, **Model Provider**, **Protocol** (default `llm`), **Collector Key** (overrides the credential), **Timeout (Seconds)** (default 5, 1 to 60) and **Fail Open on Unreachable** (default off).
+
 As an AI Agent tool the four outputs do not exist; every verdict is returned to the agent on the single tool output. That makes the verdict visible, not enforced — a model can decline to call a tool. Use the main path for enforcement.
 
 ## Outputs

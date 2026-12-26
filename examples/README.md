@@ -13,9 +13,9 @@ Import from File**, then create the credentials the pack refers to by name:
 
 | Credential name | Type | Used by | Value |
 | --- | --- | --- | --- |
-| `NeuralTrust TrustGuard account` | TrustGuard API | 01–07, 09 | your `tgk_` key |
-| `NeuralTrust TrustGuard (unreachable)` | TrustGuard API | 08 | any key, Base URL `http://127.0.0.1:9` |
-| `NeuralTrust TrustGuard (TLS error)` | TrustGuard API | 08 | any key, Base URL of a host with an invalid certificate |
+| `NeuralTrust TrustGuard account` | NeuralTrust TrustGuard API | 01–07, 09 | your `tgk_` key |
+| `NeuralTrust TrustGuard (unreachable)` | NeuralTrust TrustGuard API | 08 | any key, Base URL `http://127.0.0.1:9` |
+| `NeuralTrust TrustGuard (TLS error)` | NeuralTrust TrustGuard API | 08 | any key, Base URL of a host with an invalid certificate |
 | `OpenAI account` | OpenAI | 09 | your own |
 
 The workflows reference credentials by name, so n8n binds them automatically once
