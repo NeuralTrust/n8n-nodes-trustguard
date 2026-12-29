@@ -294,6 +294,25 @@ function originalToolCalls(message: ChatMessage): unknown[] | undefined {
 	return undefined;
 }
 
+// Object keys are sorted because the server can return them in another order.
+function canonical(value: unknown): string | undefined {
+	return JSON.stringify(value, (_key, item: unknown) =>
+		item && typeof item === 'object' && !Array.isArray(item)
+			? Object.fromEntries(Object.entries(item).sort(([a], [b]) => (a < b ? -1 : 1)))
+			: item,
+	);
+}
+
+function otherFieldChanged(original: ChatMessage, incoming: Record<string, unknown>): boolean {
+	const fields = original as unknown as Record<string, unknown>;
+	return Object.keys(incoming).some(
+		(key) =>
+			key !== 'content' &&
+			key !== 'tool_calls' &&
+			canonical(incoming[key]) !== canonical(fields[key]),
+	);
+}
+
 function applyOne(original: ChatMessage, incoming: unknown): ChatMessage {
 	if (!incoming || typeof incoming !== 'object') {
 		reject('message_shape');
@@ -314,12 +333,21 @@ function applyOne(original: ChatMessage, incoming: unknown): ChatMessage {
 		const content = record.content;
 		if (typeof content === 'string') {
 			next.content = redactedContent(original.content, content);
+			updated = true;
 		} else if (Array.isArray(content)) {
 			next.content = applyContentList(original.content, content);
-		} else {
+			updated = true;
+		} else if (
+			content !== null ||
+			(original.content ?? null) !== null ||
+			otherFieldChanged(original, record)
+		) {
+			// OpenAI sends `content: null` next to tool calls, and it comes back as it
+			// was sent. That is nothing to rewrite, so it does not count as an update:
+			// the tool calls still have to be there. A change in any other field, such
+			// as `refusal`, is not copied back, so the original text would go through.
 			reject('content_type');
 		}
-		updated = true;
 	}
 
 	if ('tool_calls' in record) {

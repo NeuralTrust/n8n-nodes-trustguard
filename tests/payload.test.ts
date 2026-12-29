@@ -193,6 +193,86 @@ describe('applyTransform', () => {
 		).toThrow(TrustGuardTransformError);
 	});
 
+	describe('null content next to tool calls', () => {
+		const call = (args: string) => [
+			{ id: 'c1', type: 'function', function: { name: 'save', arguments: args } },
+		];
+
+		it.each([
+			['null', { content: null }],
+			['missing', {}],
+		])('rewrites the arguments when the original content is %s', (_name, content) => {
+			const original = { role: 'assistant', ...content, tool_calls: call('{"k":"secret"}') };
+			const [out] = applyTransform([original as ChatMessage], {
+				messages: [{ role: 'assistant', content: null, tool_calls: call('{"k":"[MASKED]"}') }],
+			});
+			expect(out).toEqual({
+				role: 'assistant',
+				...content,
+				tool_calls: call('{"k":"[MASKED]"}'),
+			});
+		});
+
+		it('accepts other fields that come back as they were sent', () => {
+			const extra = { refusal: null, annotations: [], audio: { id: 'a1', expires_at: 1 } };
+			const original = {
+				role: 'assistant',
+				content: null,
+				...extra,
+				tool_calls: call('{"k":"secret"}'),
+			};
+			const [out] = applyTransform([original as unknown as ChatMessage], {
+				messages: [
+					{
+						...original,
+						audio: { expires_at: 1, id: 'a1' },
+						tool_calls: call('{"k":"[MASKED]"}'),
+					},
+				],
+			});
+			expect(out).toEqual({ ...original, tool_calls: call('{"k":"[MASKED]"}') });
+		});
+
+		it.each(['refusal', 'reasoning_content'])('fails when %s was masked', (field) => {
+			const original = {
+				role: 'assistant',
+				content: null,
+				[field]: 'secret',
+				tool_calls: call('{"k":"secret"}'),
+			};
+			expect(() =>
+				applyTransform([original as unknown as ChatMessage], {
+					messages: [{ ...original, [field]: '[MASKED]', tool_calls: call('{"k":"[MASKED]"}') }],
+				}),
+			).toThrow(TrustGuardTransformError);
+		});
+
+		it('fails when the tool calls do not come back', () => {
+			expect(() =>
+				applyTransform([{ role: 'assistant', content: null, tool_calls: call('{"k":"secret"}') }], {
+					messages: [{ role: 'assistant', content: null }],
+				}),
+			).toThrow(TrustGuardTransformError);
+		});
+
+		it.each(['text', '', [{ type: 'text', text: 'secret' }]])(
+			'fails when null replaces %j',
+			(content) => {
+				expect(() =>
+					applyTransform([{ role: 'assistant', content, tool_calls: call('{"k":"secret"}') }], {
+						messages: [
+							{
+								role: 'assistant',
+								content: null,
+								tool_calls: call('{"k":"[MASKED]"}'),
+							},
+						],
+					}),
+				).toThrow(TrustGuardTransformError);
+			},
+		);
+	});
+
 	it('fails when tool call count changes', () => {
 		const original: ChatMessage = {
 			role: 'assistant',

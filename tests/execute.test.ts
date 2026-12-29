@@ -20,6 +20,7 @@ function context(options: {
 	items?: INodeExecutionData[];
 	respond: () => unknown;
 	continueOnFail?: boolean;
+	onError?: INode['onError'];
 	asTool?: boolean;
 }): IExecuteFunctions {
 	const params: Params = {
@@ -38,8 +39,14 @@ function context(options: {
 		getCredentials: async () => ({ baseUrl: 'https://tg.example.test', collectorKey: '' }),
 		getWorkflow: () => ({ id: 'wf-1', name: 'Test WF' }),
 		getExecutionId: () => 'exec-1',
-		getNode: () => (options.asTool ? { ...NODE, type: NODE.type + 'Tool' } : NODE),
-		continueOnFail: () => options.continueOnFail ?? false,
+		getNode: () => ({
+			...NODE,
+			type: options.asTool ? NODE.type + 'Tool' : NODE.type,
+			onError: options.onError,
+		}),
+		continueOnFail: () =>
+			options.continueOnFail ??
+			['continueRegularOutput', 'continueErrorOutput'].includes(options.onError ?? ''),
 		helpers: {
 			httpRequestWithAuthentication: vi.fn(async () => options.respond()),
 		},
@@ -145,26 +152,28 @@ describe('verdict routing', () => {
 });
 
 describe('failure routing', () => {
-	// continueOnFail() is true for both On Error settings, but n8n only relocates
-	// to the error output under continueErrorOutput. The item must therefore carry
-	// `error` AND sit on a fail-closed output.
-	it('routes a failed evaluation to Block carrying the error', async () => {
-		const out = await run(
-			context({
-				continueOnFail: true,
-				respond: () => ({ statusCode: 401, headers: {}, body: {} }),
-			}),
-		);
+	const unauthorized = () => ({ statusCode: 401, headers: {}, body: {} });
 
-		expect(out[0]).toHaveLength(0);
+	// continueOnFail() is true for both On Error settings, and for the setting of old
+	// workflows, but only continueErrorOutput may carry `error`: n8n moves that item to
+	// the error output, and in the other two it would replace the json with the message.
+	it.each([
+		['Continue', { onError: 'continueRegularOutput' as const }, false],
+		['the old Continue On Fail', { continueOnFail: true }, false],
+		['Continue (using error output)', { onError: 'continueErrorOutput' as const }, true],
+	])('routes a failed evaluation to Block with %s', async (_name, setting, hasError) => {
+		const out = await run(context({ ...setting, respond: unauthorized }));
+
+		expect(out.flat()).toHaveLength(1);
 		expect(out[3]).toHaveLength(1);
 		const item = out[3][0];
 		// A hard failure must not be described as anything softer than a block.
 		expect(item.json.guardrailsInput).toBe('Blocked by NeuralTrust TrustGuard.');
-		expect(item.error).toBeInstanceOf(NodeApiError);
 		expect(item.json.error).toContain('authentication failed');
 		expect(item.json.trustguard).toMatchObject({ status: 'error', evaluated: false });
 		expect(item.json.keep).toBe('me');
+		if (hasError) expect(item.error).toBeInstanceOf(NodeApiError);
+		else expect(item).not.toHaveProperty('error');
 	});
 
 	it('throws a NodeApiError when continueOnFail is off', async () => {

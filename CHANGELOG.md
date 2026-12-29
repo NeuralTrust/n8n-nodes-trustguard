@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A masked tool call no longer fails with `TrustGuard transform missing payload` when
+  its message has `content: null`, which is what OpenAI sends next to tool calls
+- With **On Error** set to **Continue**, a failed item keeps its fields and carries
+  `trustguard.status: "error"` and `trustguard.evaluated: false`, as documented. n8n
+  used to replace them with only `error`
+
 ## [0.4.0] - 2026-12-24
 
 ### Changed
