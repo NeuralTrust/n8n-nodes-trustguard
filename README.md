@@ -6,13 +6,17 @@ This is a regular app node on the `main` path. It is not n8n Guardrails, not a L
 
 ## Install
 
+In the n8n nodes panel, search for **TrustGuard** and install the node. n8n offers the latest version it has verified, which can be older than the one on npm.
+
+To install the version on npm, run this on the n8n host and restart n8n:
+
 ```bash
-npm install @neuraltrust/n8n-nodes-trustguard
+npm install --prefix ~/.n8n/nodes --omit=peer @neuraltrust/n8n-nodes-trustguard
 ```
 
-Or Settings → Community Nodes. In queue mode, install it on every worker.
+n8n only loads community nodes from the `nodes` folder of its data folder, `~/.n8n` by default. `--omit=peer` skips `n8n-workflow`, which n8n already includes and which fails to build in the Docker images of n8n 1 and 2. In queue mode, install the node on every worker.
 
-Needs `n8n-workflow` 1.79 or newer, the release that added `OperationalError`. n8n's community-node lint pins `peerDependencies` to `*`, so the requirement cannot be declared in `package.json`.
+Needs n8n 1.85 or newer. Its `n8n-workflow` 1.83 is the first with `NodeConnectionTypes`, which the node uses. n8n's community-node lint pins `peerDependencies` to `*`, so the requirement cannot be declared in `package.json`.
 
 ## Credentials
 

@@ -414,6 +414,7 @@ export class NeuralTrustTrustGuard implements INodeType {
 					// scans main outputs 0..3 for item.error), and under
 					// continueRegularOutput it fails CLOSED instead of letting an
 					// unevaluated item through the gate.
+					const toErrorOutput = this.getNode().onError === 'continueErrorOutput';
 					const json = attachMetadata(this, item.json, {
 						status: 'error',
 						evaluated: false,
@@ -425,7 +426,9 @@ export class NeuralTrustTrustGuard implements INodeType {
 					json.error = nodeError.message;
 					outputs[asTool ? OUTPUT_ALLOW : OUTPUT_BLOCK].push({
 						json,
-						error: nodeError,
+						// n8n replaces the json of an item that has `error` with just the
+						// message, so it is set only where n8n needs it to move the item.
+						...(toErrorOutput && { error: nodeError }),
 						pairedItem: { item: itemIndex },
 					});
 					continue;
